@@ -3942,10 +3942,24 @@ if test $enable_libdispatch = yes; then
     AC_CHECK_HEADERS(dispatch.h, have_dispatch=yes, have_dispatch=no)
   fi
   if test "$have_dispatch" = "yes"; then
+    # NextBSD has libdispatch under Apple's name, in /usr/lib/system
+    # (nextbsd/nextbsd#817): use it when it's there, else -ldispatch.
+    DISPATCH_LIB=-ldispatch
+    AC_MSG_CHECKING([for dispatch_queue_create in -lsystem_dispatch])
+    gs_saveLIBS="$LIBS"
+    LIBS="-L/usr/lib/system -lsystem_dispatch $LIBS"
+    AC_LINK_IFELSE([AC_LANG_CALL([], [dispatch_queue_create])],
+      [gs_system_dispatch=yes], [gs_system_dispatch=no])
+    LIBS="$gs_saveLIBS"
+    AC_MSG_RESULT([$gs_system_dispatch])
+    if test "$gs_system_dispatch" = yes; then
+      DISPATCH_LIB=-lsystem_dispatch
+      ac_cv_lib_dispatch_dispatch_queue_create=yes
+    fi
     AC_CHECK_LIB(dispatch, dispatch_queue_create, have_dispatch=yes, have_dispatch=no)
     if test "$have_dispatch" = "yes"; then
       saveLIBS="$LIBS"
-      LIBS="-lobjc -ldispatch";
+      LIBS="-lobjc $DISPATCH_LIB";
       # This check is needed because libdispatch might be linked against a
       # version of libBlocksRuntime that defines symbols conflicting with libobjc
       AC_MSG_CHECKING(whether we can link libdispatch and libobjc at the same time)
@@ -3954,7 +3968,7 @@ if test $enable_libdispatch = yes; then
 	[have_dispatch=yes],
 	[have_dispatch=no])
       if test "$have_dispatch" = "yes"; then
-	LIBS="$saveLIBS -ldispatch";
+	LIBS="$saveLIBS $DISPATCH_LIB";
 	AC_MSG_RESULT(yes);
 	HAVE_LIBDISPATCH=1;
       else
