@@ -709,6 +709,19 @@ _find_main_bundle_path()
 	{
 	  toolPath = [toolPath stringByDeletingLastPathComponent];
 	}
+      else if (gnustep_target_cpu != nil && gnustep_target_os != nil
+	&& [s isEqual: [NSString stringWithFormat: @"%@-%@",
+	  gnustep_target_cpu, gnustep_target_os]])
+	{
+	  /* This can run before +initialize has worked the target
+	   * directory out (GSPrivateResourcePath() is called early in an
+	   * application's startup), when a flattened build still has "."
+	   * there. An executable in Bundle.app/<cpu>-<os>/<combo>/ was then
+	   * taken for a tool with no bundle. The directory +initialize
+	   * arrives at is <cpu>-<os>.
+	   */
+	  toolPath = [toolPath stringByDeletingLastPathComponent];
+	}
 
       path = toolPath;
 
